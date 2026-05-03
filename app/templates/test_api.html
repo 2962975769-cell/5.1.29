@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block title %}推荐测试页面 - 智能种植伴侣{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <h2 class="mb-4">推荐API测试页面</h2>
+    
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">选择植物</h5>
+                </div>
+                <div class="card-body">
+                    <select class="form-select mb-3" id="plantSelect">
+                        <option value="">加载中...</option>
+                    </select>
+                    <button class="btn btn-primary" id="loadRecommendations">
+                        <i class="bi bi-lightbulb"></i> 获取推荐
+                    </button>
+                    <button class="btn btn-secondary ms-2" id="loadWeather">
+                        <i class="bi bi-cloud-sun"></i> 加载天气
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">原始JSON响应</h5>
+                </div>
+                <div class="card-body">
+                    <pre id="jsonOutput" style="max-height:300px;overflow-y:auto;font-size:12px;">点击按钮查看响应...</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4" id="weatherSection" style="display:none;">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">当前天气</h5>
+                </div>
+                <div class="card-body" id="weatherCard">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">推荐卡片（动态渲染）</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row" id="recommendationsContainer">
+                        <div class="col-12 text-center text-muted py-5">
+                            选择植物并点击"获取推荐"查看结果
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">API端点列表</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>方法</th>
+                                <th>端点</th>
+                                <th>描述</th>
+                                <th>认证</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>GET</td>
+                                <td><code>/api/varieties</code></td>
+                                <td>获取所有植物品种</td>
+                                <td>否</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td><code>/api/plants</code></td>
+                                <td>获取当前用户的所有植物</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>POST</td>
+                                <td><code>/api/plants</code></td>
+                                <td>添加新植物</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td><code>/api/plants/&lt;id&gt;</code></td>
+                                <td>获取指定植物详情</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td><code>/api/plants/&lt;id&gt;/recommendations</code></td>
+                                <td>获取植物的智能推荐</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td><code>/api/plants/&lt;id&gt;/sensor-data</code></td>
+                                <td>获取植物传感器数据</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>POST</td>
+                                <td><code>/api/plants/&lt;id&gt;/water</code></td>
+                                <td>记录浇水</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>POST</td>
+                                <td><code>/api/plants/&lt;id&gt;/fertilize</code></td>
+                                <td>记录施肥</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td><code>/api/weather/current</code></td>
+                                <td>获取当前天气</td>
+                                <td>是</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td><code>/api/weather/forecast</code></td>
+                                <td>获取天气预报</td>
+                                <td>是</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadPlants();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    document.getElementById('loadRecommendations').addEventListener('click', loadRecommendations);
+    document.getElementById('loadWeather').addEventListener('click', loadWeather);
+}
+
+async function loadPlants() {
+    try {
+        const plants = await apiRequest('/api/plants');
+        const select = document.getElementById('plantSelect');
+        
+        if (plants.length === 0) {
+            select.innerHTML = '<option value="">暂无植物，请先添加植物</option>';
+            return;
+        }
+        
+        select.innerHTML = '<option value="">请选择植物</option>' + 
+            plants.map(p => `<option value="${p.id}">${p.custom_name || p.variety_name} (${p.variety_name})</option>`).join('');
+    } catch (e) {
+        document.getElementById('plantSelect').innerHTML = '<option value="">加载失败</option>';
+        showToast('加载植物列表失败', 'error');
+    }
+}
+
+async function loadRecommendations() {
+    const plantId = document.getElementById('plantSelect').value;
+    
+    if (!plantId) {
+        showToast('请先选择植物', 'error');
+        return;
+    }
+    
+    try {
+        const data = await apiRequest(`/api/plants/${plantId}/recommendations`);
+        
+        document.getElementById('jsonOutput').textContent = JSON.stringify(data, null, 2);
+        
+        renderRecommendations(data);
+        
+        showToast('推荐加载成功', 'success');
+    } catch (e) {
+        showToast('加载推荐失败: ' + e.message, 'error');
+    }
+}
+
+function renderRecommendations(data) {
+    const container = document.getElementById('recommendationsContainer');
+    
+    let html = `
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">${data.health_score}</h3>
+                    <small>健康评分</small>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    if (data.recommendations && data.recommendations.length > 0) {
+        data.recommendations.forEach(rec => {
+            const iconClass = getRecommendationIcon(rec.type);
+            const borderClass = rec.priority === 'high' ? 'border-start border-4 border-danger' : 
+                               rec.priority === 'low' ? 'border-start border-4 border-info' : 
+                               'border-start border-4 border-warning';
+            
+            html += `
+                <div class="col-md-6 mb-3">
+                    <div class="card ${borderClass}">
+                        <div class="card-body">
+                            <div class="d-flex">
+                                <div class="me-3 fs-2">${iconClass}</div>
+                                <div>
+                                    <h6 class="card-title mb-1">${rec.title}</h6>
+                                    <span class="badge bg-${rec.priority === 'high' ? 'danger' : rec.priority === 'low' ? 'info' : 'warning'}">
+                                        ${rec.priority === 'high' ? '高优先级' : rec.priority === 'low' ? '低优先级' : '普通'}
+                                    </span>
+                                    <p class="card-text mt-2 text-muted">${rec.message}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    } else {
+        html += `
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 暂无特别建议
+                </div>
+            </div>
+        `;
+    }
+    
+    if (data.microclimate_advice && data.microclimate_advice.length > 0) {
+        html += `
+            <div class="col-12 mb-3">
+                <h5>小气候微调建议</h5>
+            </div>
+        `;
+        
+        data.microclimate_advice.forEach(advice => {
+            html += `
+                <div class="col-md-6 mb-3">
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading mb-1">${advice.action === 'insulate' ? '保暖' : advice.action === 'cool' ? '降温' : advice.action === 'humidify' ? '加湿' : advice.action === 'dehumidify' ? '除湿' : '调整光照'}</h6>
+                        <p class="mb-0 small">${advice.message}</p>
+                    </div>
+                </div>
+            `;
+        });
+    }
+    
+    container.innerHTML = html;
+}
+
+function getRecommendationIcon(type) {
+    const icons = {
+        'water': '💧',
+        'fertilize': '🌱',
+        'shade': '⛱️',
+        'pest': '🐛',
+        'info': '💡',
+        'water_rain': '🌧️'
+    };
+    return icons[type] || '💡';
+}
+
+async function loadWeather() {
+    try {
+        const weather = await apiRequest('/api/weather/current');
+        
+        document.getElementById('weatherSection').style.display = 'block';
+        
+        document.getElementById('weatherCard').innerHTML = `
+            <div class="row">
+                <div class="col-md-3 text-center">
+                    <div class="display-1">
+                        ${getWeatherIcon(weather.icon)}
+                    </div>
+                    <h5>${weather.description}</h5>
+                </div>
+                <div class="col-md-9">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="mb-0">${weather.temperature}°C</h4>
+                                    <small class="text-muted">温度</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="mb-0">${weather.humidity}%</h4>
+                                    <small class="text-muted">湿度</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="mb-0">${weather.wind_speed} m/s</h4>
+                                    <small class="text-muted">风速</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h4 class="mb-0">${weather.pressure} hPa</h4>
+                                    <small class="text-muted">气压</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        showToast('天气数据加载成功', 'success');
+    } catch (e) {
+        showToast('加载天气失败: ' + e.message, 'error');
+    }
+}
+
+function getWeatherIcon(iconCode) {
+    const icons = {
+        '01d': '☀️', '01n': '🌙',
+        '02d': '⛅', '02n': '☁️',
+        '03d': '☁️', '03n': '☁️',
+        '04d': '☁️', '04n': '☁️',
+        '09d': '🌧️', '09n': '🌧️',
+        '10d': '🌦️', '10n': '🌧️',
+        '11d': '⛈️', '11n': '⛈️',
+        '13d': '❄️', '13n': '❄️',
+        '50d': '🌫️', '50n': '🌫️'
+    };
+    return icons[iconCode] || '🌤️';
+}
+</script>
+{% endblock %}

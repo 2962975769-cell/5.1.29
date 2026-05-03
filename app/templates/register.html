@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}注册 - 智能种植伴侣{% endblock %}
+
+{% block body %}
+<div class="login-bg">
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <h1 class="mb-2">
+                <i class="bi bi-flower3 text-success"></i>
+                智能种植伴侣
+            </h1>
+            <p class="text-muted">创建新账户，开始您的智能种植之旅</p>
+        </div>
+        
+        <form id="registerForm">
+            <div class="mb-3">
+                <label class="form-label">用户名</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" class="form-control" id="username" name="username" required placeholder="请输入用户名">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">邮箱</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input type="email" class="form-control" id="email" name="email" required placeholder="请输入邮箱">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">密码</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" class="form-control" id="password" name="password" required placeholder="请输入密码（至少6位）" minlength="6">
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label class="form-label">确认密码</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                    <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required placeholder="请再次输入密码">
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary w-100 py-2">
+                <i class="bi bi-person-plus"></i> 注册
+            </button>
+        </form>
+        
+        <div class="text-center mt-4">
+            <p class="text-muted">
+                已有账户？
+                <a href="/auth/login" class="text-decoration-none text-success">立即登录</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const password = formData.get('password');
+    const confirmPassword = formData.get('confirmPassword');
+    
+    if (password !== confirmPassword) {
+        showToast('两次输入的密码不一致', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/auth/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams({
+                username: formData.get('username'),
+                email: formData.get('email'),
+                password: password
+            }),
+            credentials: 'include'
+        });
+        
+        if (response.redirected) {
+            window.location.href = response.url;
+        } else {
+            const data = await response.json();
+            if (data.success) {
+                window.location.href = '/dashboard';
+            } else {
+                showToast(data.message || '注册失败', 'error');
+            }
+        }
+    } catch (error) {
+        showToast('网络错误，请稍后重试', 'error');
+        console.error(error);
+    }
+});
+</script>
+{% endblock %}
