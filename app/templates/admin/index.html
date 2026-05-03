@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+
+{% block title %}管理面板 - 智能种植伴侣{% endblock %}
+
+{% block body %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="/dashboard">
+            <i class="bi bi-gear"></i>
+            管理面板
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard">返回仪表板</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/auth/logout">退出登录</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2 class="mb-4">系统概览</h2>
+    
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title opacity-75">总用户数</h6>
+                            <h3 class="mb-0" id="totalUsers">-</h3>
+                        </div>
+                        <i class="bi bi-people fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title opacity-75">总植物数</h6>
+                            <h3 class="mb-0" id="totalPlants">-</h3>
+                        </div>
+                        <i class="bi bi-flower3 fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title opacity-75">社区帖子</h6>
+                            <h3 class="mb-0" id="totalPosts">-</h3>
+                        </div>
+                        <i class="bi bi-chat-left-text fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title opacity-75">今日新增用户</h6>
+                            <h3 class="mb-0" id="newUsersToday">-</h3>
+                        </div>
+                        <i class="bi bi-person-plus fs-1 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="adminTabs">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#tab-heatmap">健康度热力图</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-users">用户管理</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-plants">植物统计</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-varieties">品种分布</a>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tab-heatmap">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">植物健康度热力图</h5>
+                </div>
+                <div class="card-body">
+                    <div id="healthMap" class="map-container"></div>
+                    <div class="row mt-3">
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center">
+                                <div style="width:20px;height:20px;background:#2e7d32;border-radius:3px;"></div>
+                                <span class="ms-2">健康 (80-100分)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center">
+                                <div style="width:20px;height:20px;background:#ff9800;border-radius:3px;"></div>
+                                <span class="ms-2">需关注 (50-80分)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center">
+                                <div style="width:20px;height:20px;background:#f44336;border-radius:3px;"></div>
+                                <span class="ms-2">需处理 (0-50分)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-users">
+            <div class="card">
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>用户名</th>
+                                <th>邮箱</th>
+                                <th>植物数量</th>
+                                <th>管理员</th>
+                                <th>注册时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTable">
+                            <tr><td colspan="6" class="text-center">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-plants">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h5>健康状态分布</h5>
+                            <div id="healthStatusChart" class="chart-container" style="height: 300px;"></div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h5>环境数据趋势（30天）</h5>
+                            <div id="environmentChart" class="chart-container" style="height: 350px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-varieties">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>品种种植分布</h5>
+                            <div id="varietyChart" class="chart-container" style="height: 400px;"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>各品种平均生长天数</h5>
+                            <div id="growthChart" class="chart-container" style="height: 400px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let healthMap = null;
+let charts = {};
+
+document.addEventListener('DOMContentLoaded', async function() {
+    await Promise.all([
+        loadStats(),
+        loadHeatmap(),
+        loadUsers(),
+        loadPlantStats(),
+        loadVarietyStats()
+    ]);
+});
+
+async function loadStats() {
+    try {
+        const stats = await apiRequest('/admin/stats');
+        document.getElementById('totalUsers').textContent = stats.total_users;
+        document.getElementById('totalPlants').textContent = stats.total_plants;
+        document.getElementById('totalPosts').textContent = stats.total_posts;
+        document.getElementById('newUsersToday').textContent = stats.new_users_today;
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadHeatmap() {
+    try {
+        const data = await apiRequest('/admin/heatmap-data');
+        
+        healthMap = L.map('healthMap').setView([39.9042, 116.4074], 10);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(healthMap);
+        
+        data.forEach(point => {
+            let color = '#2e7d32';
+            if (point.health_score < 50) {
+                color = '#f44336';
+            } else if (point.health_score < 80) {
+                color = '#ff9800';
+            }
+            
+            const radius = 200 + (point.count * 50);
+            
+            L.circle([point.lat, point.lng], {
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.5,
+                radius: radius
+            }).addTo(healthMap).bindPopup(`
+                <strong>${point.variety}</strong><br>
+                健康度: ${point.health_score}分
+            `);
+        });
+        
+        if (data.length > 0) {
+            const bounds = L.latLngBounds(data.map(p => [p.lat, p.lng]));
+            healthMap.fitBounds(bounds, { padding: [50, 50] });
+        }
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadUsers() {
+    try {
+        const users = await apiRequest('/admin/users');
+        const tbody = document.getElementById('usersTable');
+        
+        if (users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center">暂无用户</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = users.map(u => `
+            <tr>
+                <td>${u.id}</td>
+                <td>${u.username}</td>
+                <td>${u.email}</td>
+                <td>${u.plant_count}</td>
+                <td>
+                    <span class="badge ${u.is_admin ? 'bg-success' : 'bg-secondary'}">
+                        ${u.is_admin ? '是' : '否'}
+                    </span>
+                </td>
+                <td>${formatDate(u.created_at)}</td>
+            </tr>
+        `).join('');
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadPlantStats() {
+    try {
+        const [stats, plantStats] = await Promise.all([
+            apiRequest('/admin/stats'),
+            apiRequest('/admin/plant-stats')
+        ]);
+        
+        renderHealthStatusChart(stats.health_status);
+        renderEnvironmentChart(plantStats);
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderHealthStatusChart(healthData) {
+    const chartDom = document.getElementById('healthStatusChart');
+    charts.healthStatus = echarts.init(chartDom);
+    
+    const data = [
+        { value: healthData.healthy || 0, name: '健康', itemStyle: { color: '#2e7d32' } },
+        { value: healthData.stressed || 0, name: '需关注', itemStyle: { color: '#ff9800' } },
+        { value: healthData.sick || 0, name: '需处理', itemStyle: { color: '#f44336' } }
+    ].filter(d => d.value > 0);
+    
+    const option = {
+        tooltip: { trigger: 'item' },
+        legend: { bottom: '0%' },
+        series: [{
+            type: 'pie',
+            radius: ['40%', '70%'],
+            avoidLabelOverlap: false,
+            itemStyle: {
+                borderRadius: 10,
+                borderColor: '#fff',
+                borderWidth: 2
+            },
+            label: { show: true },
+            data: data
+        }]
+    };
+    
+    charts.healthStatus.setOption(option);
+}
+
+function renderEnvironmentChart(data) {
+    const chartDom = document.getElementById('environmentChart');
+    charts.environment = echarts.init(chartDom);
+    
+    const dates = data.map(d => d.date);
+    const temps = data.map(d => d.avg_temp);
+    const humidity = data.map(d => d.avg_humidity);
+    const moisture = data.map(d => d.avg_moisture);
+    
+    const option = {
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['平均温度', '空气湿度', '土壤湿度'] },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'category', data: dates },
+        yAxis: { type: 'value' },
+        series: [
+            { name: '平均温度', type: 'line', smooth: true, data: temps, itemStyle: { color: '#ff9800' } },
+            { name: '空气湿度', type: 'line', smooth: true, data: humidity, itemStyle: { color: '#2196f3' } },
+            { name: '土壤湿度', type: 'line', smooth: true, data: moisture, itemStyle: { color: '#9c27b0' } }
+        ]
+    };
+    
+    charts.environment.setOption(option);
+}
+
+async function loadVarietyStats() {
+    try {
+        const data = await apiRequest('/admin/variety-stats');
+        
+        renderVarietyChart(data);
+        renderGrowthChart(data);
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderVarietyChart(data) {
+    const chartDom = document.getElementById('varietyChart');
+    charts.variety = echarts.init(chartDom);
+    
+    const colors = ['#2e7d32', '#ff9800', '#2196f3', '#9c27b0', '#f44336', '#009688', '#795548', '#607d8b'];
+    
+    const option = {
+        tooltip: { trigger: 'item' },
+        legend: { type: 'scroll', bottom: '0%' },
+        series: [{
+            type: 'pie',
+            radius: '60%',
+            center: ['50%', '45%'],
+            data: data.map((d, i) => ({
+                value: d.count,
+                name: d.variety,
+                itemStyle: { color: colors[i % colors.length] }
+            })),
+            emphasis: {
+                itemStyle: {
+                    shadowBlur: 10,
+                    shadowOffsetX: 0,
+                    shadowColor: 'rgba(0, 0, 0, 0.5)'
+                }
+            }
+        }]
+    };
+    
+    charts.variety.setOption(option);
+}
+
+function renderGrowthChart(data) {
+    const chartDom = document.getElementById('growthChart');
+    charts.growth = echarts.init(chartDom);
+    
+    const option = {
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'category', data: data.map(d => d.variety), axisLabel: { rotate: 45 } },
+        yAxis: { type: 'value', name: '天数' },
+        series: [{
+            type: 'bar',
+            data: data.map(d => d.avg_growth_days),
+            itemStyle: {
+                color: {
+                    type: 'linear',
+                    x: 0, y: 0, x2: 0, y2: 1,
+                    colorStops: [
+                        { offset: 0, color: '#5aae61' },
+                        { offset: 1, color: '#2e7d32' }
+                    ]
+                }
+            }
+        }]
+    };
+    
+    charts.growth.setOption(option);
+}
+
+window.addEventListener('resize', function() {
+    Object.values(charts).forEach(chart => {
+        if (chart) chart.resize();
+    });
+});
+</script>
+{% endblock %}

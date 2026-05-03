@@ -1,0 +1,1156 @@
+{% extends "base.html" %}
+
+{% block title %}仪表板 - 智能种植伴侣{% endblock %}
+
+{% block body %}
+<div class="container-fluid">
+    <div class="row">
+        <nav class="col-md-3 col-lg-2 sidebar">
+            <div class="p-3">
+                <h4 class="text-white mb-4">
+                    <i class="bi bi-flower3"></i>
+                    智能种植伴侣
+                </h4>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/dashboard" data-page="overview">
+                            <i class="bi bi-house"></i> 总览
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="plants">
+                            <i class="bi bi-plant"></i> 我的植物
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="recommendations">
+                            <i class="bi bi-lightbulb"></i> 智能建议
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-page="weather">
+                            <i class="bi bi-cloud-sun"></i> 天气预报
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/community">
+                            <i class="bi bi-people"></i> 邻里共享
+                        </a>
+                    </li>
+                    <li class="nav-item" id="adminLink" style="display:none;">
+                        <a class="nav-link" href="/admin">
+                            <i class="bi bi-gear"></i> 管理面板
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="col-md-9 col-lg-10 ms-sm-auto px-md-4 py-4">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2" id="pageTitle">总览</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="refreshBtn">
+                            <i class="bi bi-arrow-repeat"></i> 刷新
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary" id="alertsBtn" data-bs-toggle="dropdown">
+                        <i class="bi bi-bell"></i>
+                        <span class="notification-badge" id="alertBadge" style="display:none;">0</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" id="alertsDropdown">
+                        <li><h6 class="dropdown-header">通知</h6></li>
+                        <li id="noAlerts"><a class="dropdown-item text-muted">暂无新通知</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="contentArea">
+                <div id="page-overview" class="page-content">
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center">
+                                        <div class="plant-icon me-3" style="background: linear-gradient(135deg, #2e7d32, #5aae61);">
+                                            <i class="bi bi-plant"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="card-title mb-0" id="totalPlants">0</h5>
+                                            <p class="text-muted small mb-0">植物总数</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center">
+                                        <div class="plant-icon me-3" style="background: linear-gradient(135deg, #4caf50, #81c784);">
+                                            <i class="bi bi-check-circle"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="card-title mb-0" id="healthyPlants">0</h5>
+                                            <p class="text-muted small mb-0">健康植物</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center">
+                                        <div class="plant-icon me-3" style="background: linear-gradient(135deg, #ff9800, #ffb74d);">
+                                            <i class="bi bi-bell"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="card-title mb-0" id="unreadAlerts">0</h5>
+                                            <p class="text-muted small mb-0">未读通知</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center">
+                                        <div class="plant-icon me-3" style="background: linear-gradient(135deg, #2196f3, #64b5f6);">
+                                            <i class="bi bi-cloud-sun"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="card-title mb-0" id="currentTemp">-</h5>
+                                            <p class="text-muted small mb-0">当前温度</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-lg-8 mb-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-bar-chart"></i> 环境数据趋势
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="sensorChart" class="chart-container large-chart"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 mb-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-cloud-sun"></i> 天气预报
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="weatherChart" class="chart-container"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-lg-6 mb-4">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-plant"></i> 我的植物
+                                    </h5>
+                                    <button class="btn btn-sm btn-primary" id="addPlantBtn">
+                                        <i class="bi bi-plus"></i> 添加
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <div id="plantsList">
+                                        <p class="text-muted text-center py-5">暂无植物，点击上方按钮添加</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6 mb-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-lightbulb"></i> 今日建议
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="recommendationsList">
+                                        <p class="text-muted text-center py-5">加载中...</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-plants" class="page-content" style="display:none;">
+                    <div class="d-flex justify-content-between mb-4">
+                        <h3>我的植物</h3>
+                        <button class="btn btn-primary" id="addPlantBtn2">
+                            <i class="bi bi-plus"></i> 添加植物
+                        </button>
+                    </div>
+                    <div class="row" id="plantsGrid">
+                        <p class="text-muted text-center py-5 col-12">暂无植物，点击上方按钮添加</p>
+                    </div>
+                </div>
+
+                <div id="page-recommendations" class="page-content" style="display:none;">
+                    <h3 class="mb-4">智能建议</h3>
+                    <div class="row">
+                        <div class="col-md-4 mb-4">
+                            <select class="form-select" id="recommendPlantSelect">
+                                <option value="">选择植物查看建议</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="plantRecommendations">
+                        <p class="text-muted text-center py-5">请选择一个植物</p>
+                    </div>
+                </div>
+
+                <div id="page-weather" class="page-content" style="display:none;">
+                    <h3 class="mb-4">天气预报</h3>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">当前天气</h5>
+                                </div>
+                                <div class="card-body" id="currentWeatherCard">
+                                    <p class="text-muted text-center">加载中...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">7天预报</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="forecastChart" class="chart-container large-chart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade" id="addPlantModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加新植物</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addPlantForm">
+                    <div class="mb-3">
+                        <label class="form-label">植物品种 *</label>
+                        <select class="form-select" id="plantVariety" name="variety_id" required>
+                            <option value="">请选择品种</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">自定义名称</label>
+                        <input type="text" class="form-control" id="plantName" name="custom_name" placeholder="给您的植物起个名字">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">种植日期</label>
+                        <input type="date" class="form-control" id="plantDate" name="plant_date">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="savePlantBtn">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="plantDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="plantDetailTitle">植物详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="nav nav-tabs mb-3" id="plantTabs">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#tab-info">基本信息</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#tab-sensor">传感器数据</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#tab-recommendations">智能建议</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#tab-photos">照片</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#tab-notes">笔记</a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="tab-info">
+                        <div id="plantInfoContent"></div>
+                    </div>
+                    <div class="tab-pane fade" id="tab-sensor">
+                        <div id="plantSensorChart" class="chart-container" style="height: 350px;"></div>
+                    </div>
+                    <div class="tab-pane fade" id="tab-recommendations">
+                        <div id="plantRecommendationsContent"></div>
+                    </div>
+                    <div class="tab-pane fade" id="tab-photos">
+                        <div class="mb-3">
+                            <div class="photo-upload-area" id="photoUploadArea">
+                                <i class="bi bi-cloud-upload fs-1 text-muted"></i>
+                                <p class="text-muted mt-2">点击或拖拽图片到此处上传</p>
+                                <input type="file" id="photoInput" accept="image/*" style="display:none;">
+                            </div>
+                            <div class="row mt-3" id="plantPhotos"></div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="tab-notes">
+                        <div class="mb-3">
+                            <textarea class="form-control" id="newNoteContent" rows="3" placeholder="记录新的成长笔记..."></textarea>
+                            <button class="btn btn-primary mt-2" id="addNoteBtn">添加笔记</button>
+                        </div>
+                        <div id="plantNotes"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentUser = null;
+let selectedPlantId = null;
+let sensorChart = null;
+let weatherChart = null;
+let forecastChart = null;
+let plantSensorChart = null;
+let socket = null;
+
+document.addEventListener('DOMContentLoaded', async function() {
+    await initApp();
+    setupEventListeners();
+    connectSocket();
+});
+
+async function initApp() {
+    try {
+        currentUser = await apiRequest('/auth/profile');
+        
+        if (currentUser.is_admin) {
+            document.getElementById('adminLink').style.display = 'block';
+        }
+        
+        await Promise.all([
+            loadStats(),
+            loadPlants(),
+            loadVarieties(),
+            loadWeather(),
+            loadRecommendations(),
+            loadAlerts()
+        ]);
+        
+    } catch (error) {
+        console.error('Init error:', error);
+        showToast('加载数据失败', 'error');
+    }
+}
+
+function connectSocket() {
+    try {
+        socket = io('/alerts', {
+            transports: ['websocket', 'polling']
+        });
+        
+        socket.on('connect', function() {
+            console.log('Socket connected');
+        });
+        
+        socket.on('new_alert', function(data) {
+            console.log('New alert:', data);
+            updateAlertBadge();
+            showToast('收到新通知: ' + data.alert.title, 'success');
+        });
+        
+        socket.on('unread_count', function(data) {
+            updateAlertBadgeUI(data.count);
+        });
+        
+    } catch (e) {
+        console.error('Socket connection error:', e);
+    }
+}
+
+function setupEventListeners() {
+    document.querySelectorAll('.sidebar .nav-link[data-page]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const page = this.dataset.page;
+            showPage(page);
+        });
+    });
+    
+    document.getElementById('refreshBtn').addEventListener('click', refreshData);
+    document.getElementById('addPlantBtn').addEventListener('click', () => addPlantModal.show());
+    document.getElementById('addPlantBtn2').addEventListener('click', () => addPlantModal.show());
+    document.getElementById('savePlantBtn').addEventListener('click', savePlant);
+    
+    document.getElementById('recommendPlantSelect').addEventListener('change', function() {
+        if (this.value) {
+            loadPlantRecommendations(parseInt(this.value), 'plantRecommendations');
+        }
+    });
+    
+    document.getElementById('photoUploadArea').addEventListener('click', function() {
+        document.getElementById('photoInput').click();
+    });
+    
+    document.getElementById('photoInput').addEventListener('change', handlePhotoUpload);
+    
+    const uploadArea = document.getElementById('photoUploadArea');
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+            document.getElementById('photoInput').files = e.dataTransfer.files;
+            handlePhotoUpload({ target: { files: e.dataTransfer.files } });
+        }
+    });
+    
+    document.getElementById('addNoteBtn').addEventListener('click', addNote);
+    
+    document.getElementById('alertsBtn').addEventListener('click', loadAlertsDropdown);
+}
+
+async function loadStats() {
+    try {
+        const data = await apiRequest('/api/dashboard/stats');
+        document.getElementById('totalPlants').textContent = data.total_plants;
+        document.getElementById('healthyPlants').textContent = data.healthy_plants;
+        document.getElementById('unreadAlerts').textContent = data.unread_alerts;
+        updateAlertBadgeUI(data.unread_alerts);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadPlants() {
+    try {
+        const plants = await apiRequest('/api/plants');
+        
+        const select = document.getElementById('recommendPlantSelect');
+        select.innerHTML = '<option value="">选择植物查看建议</option>';
+        
+        plants.forEach(plant => {
+            select.innerHTML += `<option value="${plant.id}">${plant.custom_name || plant.variety_name}</option>`;
+        });
+        
+        renderPlantsList(plants);
+        renderPlantsGrid(plants);
+        
+        if (plants.length > 0) {
+            loadSensorChart(plants[0].id);
+        }
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderPlantsList(plants) {
+    const container = document.getElementById('plantsList');
+    
+    if (plants.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center py-5">暂无植物，点击上方按钮添加</p>';
+        return;
+    }
+    
+    container.innerHTML = plants.map(plant => `
+        <div class="plant-card p-3 mb-2 border rounded" onclick="openPlantDetail(${plant.id})">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <div class="plant-icon me-3" style="width:50px;height:50px;font-size:24px;background:linear-gradient(135deg, #2e7d32, #5aae61);">
+                        <i class="bi bi-flower3"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0">${plant.custom_name || plant.variety_name}</h6>
+                        <small class="text-muted">${plant.variety_name}</small>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="progress mb-1" style="width:100px;">
+                        <div class="progress-bar" style="width:${plant.growth_progress}%"></div>
+                    </div>
+                    <small class="text-muted">${plant.growth_progress}%</small>
+                    <span class="status-badge status-${plant.health_status} ms-2">
+                        ${plant.health_status === 'healthy' ? '健康' : plant.health_status === 'stressed' ? '需关注' : '需处理'}
+                    </span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderPlantsGrid(plants) {
+    const container = document.getElementById('plantsGrid');
+    
+    if (plants.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center py-5 col-12">暂无植物，点击上方按钮添加</p>';
+        return;
+    }
+    
+    container.innerHTML = plants.map(plant => `
+        <div class="col-md-4 mb-4">
+            <div class="card plant-card h-100" onclick="openPlantDetail(${plant.id})">
+                <div class="card-body text-center">
+                    <div class="plant-icon mx-auto mb-3" style="width:80px;height:80px;font-size:40px;background:linear-gradient(135deg, #2e7d32, #5aae61);">
+                        <i class="bi bi-flower3"></i>
+                    </div>
+                    <h5 class="card-title">${plant.custom_name || plant.variety_name}</h5>
+                    <p class="text-muted small">${plant.variety_name}</p>
+                    <div class="progress mb-2">
+                        <div class="progress-bar" style="width:${plant.growth_progress}%"></div>
+                    </div>
+                    <p class="small text-muted mb-0">生长进度: ${plant.growth_progress}%</p>
+                    <span class="status-badge status-${plant.health_status} mt-2 d-inline-block">
+                        ${plant.health_status === 'healthy' ? '健康' : plant.health_status === 'stressed' ? '需关注' : '需处理'}
+                    </span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function loadVarieties() {
+    try {
+        const varieties = await apiRequest('/api/varieties');
+        const select = document.getElementById('plantVariety');
+        select.innerHTML = '<option value="">请选择品种</option>';
+        varieties.forEach(v => {
+            select.innerHTML += `<option value="${v.id}">${v.name} - ${v.description || v.scientific_name}</option>`;
+        });
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadWeather() {
+    try {
+        const [current, forecast] = await Promise.all([
+            apiRequest('/api/weather/current'),
+            apiRequest('/api/weather/forecast')
+        ]);
+        
+        document.getElementById('currentTemp').textContent = current.temperature + '°C';
+        
+        renderCurrentWeatherCard(current);
+        renderWeatherChart(forecast);
+        renderForecastChart(forecast);
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderCurrentWeatherCard(data) {
+    const container = document.getElementById('currentWeatherCard');
+    container.innerHTML = `
+        <div class="text-center">
+            <div class="display-1 mb-3">
+                <i class="bi bi-${data.icon.includes('01') ? 'sun' : data.icon.includes('02') ? 'cloud-sun' : data.icon.includes('10') ? 'cloud-rain' : 'cloud'}"></i>
+            </div>
+            <h2 class="mb-2">${data.temperature}°C</h2>
+            <p class="text-muted">${data.description}</p>
+            <div class="row mt-4">
+                <div class="col-6">
+                    <p class="small text-muted mb-0">湿度</p>
+                    <p class="h5 mb-0">${data.humidity}%</p>
+                </div>
+                <div class="col-6">
+                    <p class="small text-muted mb-0">风速</p>
+                    <p class="h5 mb-0">${data.wind_speed} m/s</p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderWeatherChart(forecast) {
+    const chartDom = document.getElementById('weatherChart');
+    weatherChart = echarts.init(chartDom);
+    
+    const dailyData = {};
+    forecast.forEach(f => {
+        const date = f.timestamp.split(' ')[0];
+        if (!dailyData[date]) {
+            dailyData[date] = { temps: [], min: Infinity, max: -Infinity };
+        }
+        dailyData[date].temps.push(f.temperature);
+        dailyData[date].min = Math.min(dailyData[date].min, f.temp_min || f.temperature);
+        dailyData[date].max = Math.max(dailyData[date].max, f.temp_max || f.temperature);
+    });
+    
+    const dates = Object.keys(dailyData).slice(0, 7);
+    const temps = dates.map(d => Math.round(dailyData[d].temps.reduce((a,b)=>a+b,0)/dailyData[d].temps.length));
+    const mins = dates.map(d => Math.round(dailyData[d].min));
+    const maxs = dates.map(d => Math.round(dailyData[d].max));
+    
+    const option = {
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['平均温度', '最低', '最高'] },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'category', data: dates.map(d => d.slice(5)) },
+        yAxis: { type: 'value' },
+        series: [
+            { name: '平均温度', type: 'line', smooth: true, data: temps, itemStyle: { color: '#ff9800' }, areaStyle: { opacity: 0.3 } },
+            { name: '最低', type: 'line', data: mins, itemStyle: { color: '#2196f3' } },
+            { name: '最高', type: 'line', data: maxs, itemStyle: { color: '#f44336' } }
+        ]
+    };
+    
+    weatherChart.setOption(option);
+}
+
+function renderForecastChart(forecast) {
+    const chartDom = document.getElementById('forecastChart');
+    forecastChart = echarts.init(chartDom);
+    
+    const dailyData = {};
+    forecast.forEach(f => {
+        const date = f.timestamp.split(' ')[0];
+        if (!dailyData[date]) {
+            dailyData[date] = { temps: [], mins: [], maxs: [], humidity: [] };
+        }
+        dailyData[date].temps.push(f.temperature);
+        dailyData[date].mins.push(f.temp_min || f.temperature);
+        dailyData[date].maxs.push(f.temp_max || f.temperature);
+        dailyData[date].humidity.push(f.humidity);
+    });
+    
+    const dates = Object.keys(dailyData).slice(0, 7);
+    const avgTemps = dates.map(d => Math.round(dailyData[d].temps.reduce((a,b)=>a+b,0)/dailyData[d].temps.length));
+    const avgMins = dates.map(d => Math.round(dailyData[d].mins.reduce((a,b)=>Math.min(a,b), Infinity)));
+    const avgMaxs = dates.map(d => Math.round(dailyData[d].maxs.reduce((a,b)=>Math.max(a,b), -Infinity)));
+    const avgHumidity = dates.map(d => Math.round(dailyData[d].humidity.reduce((a,b)=>a+b,0)/dailyData[d].humidity.length));
+    
+    const option = {
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['最高温度', '最低温度', '平均温度', '湿度'] },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: { type: 'category', data: dates },
+        yAxis: [
+            { type: 'value', name: '温度(°C)' },
+            { type: 'value', name: '湿度(%)', max: 100 }
+        ],
+        series: [
+            { name: '最高温度', type: 'bar', data: avgMaxs, itemStyle: { color: '#f44336' } },
+            { name: '最低温度', type: 'bar', data: avgMins, itemStyle: { color: '#2196f3' } },
+            { name: '平均温度', type: 'line', data: avgTemps, itemStyle: { color: '#ff9800' }, yAxisIndex: 0 },
+            { name: '湿度', type: 'line', data: avgHumidity, itemStyle: { color: '#9c27b0' }, yAxisIndex: 1 }
+        ]
+    };
+    
+    forecastChart.setOption(option);
+}
+
+async function loadSensorChart(plantId) {
+    try {
+        const data = await apiRequest(`/api/plants/${plantId}/sensor-data?hours=24`);
+        
+        const chartDom = document.getElementById('sensorChart');
+        sensorChart = echarts.init(chartDom);
+        
+        const times = data.map(d => d.timestamp.split(' ')[1].slice(0, 5));
+        const temps = data.map(d => d.ambient_temperature);
+        const moistures = data.map(d => d.soil_moisture);
+        const humidity = data.map(d => d.ambient_humidity);
+        
+        const option = {
+            title: { text: '24小时环境数据', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['温度(°C)', '土壤湿度(%)', '空气湿度(%)'], bottom: 0 },
+            grid: { left: '3%', right: '4%', bottom: '15%', top: '15%', containLabel: true },
+            xAxis: { type: 'category', data: times, axisLabel: { rotate: 45 } },
+            yAxis: { type: 'value' },
+            series: [
+                { name: '温度(°C)', type: 'line', smooth: true, data: temps, itemStyle: { color: '#ff9800' } },
+                { name: '土壤湿度(%)', type: 'line', smooth: true, data: moistures, itemStyle: { color: '#2196f3' } },
+                { name: '空气湿度(%)', type: 'line', smooth: true, data: humidity, itemStyle: { color: '#9c27b0' } }
+            ]
+        };
+        
+        sensorChart.setOption(option);
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadRecommendations() {
+    try {
+        const plants = await apiRequest('/api/plants');
+        const container = document.getElementById('recommendationsList');
+        
+        if (plants.length === 0) {
+            container.innerHTML = '<p class="text-muted text-center py-5">暂无植物</p>';
+            return;
+        }
+        
+        let allRecs = [];
+        for (const plant of plants.slice(0, 3)) {
+            try {
+                const recData = await apiRequest(`/api/plants/${plant.id}/recommendations`);
+                if (recData.recommendations && recData.recommendations.length > 0) {
+                    allRecs.push(...recData.recommendations.map(r => ({...r, plant: plant.custom_name || plant.variety_name})));
+                }
+            } catch (e) {}
+        }
+        
+        if (allRecs.length === 0) {
+            container.innerHTML = '<p class="text-muted text-center py-5">暂无特别建议</p>';
+            return;
+        }
+        
+        container.innerHTML = allRecs.map(rec => `
+            <div class="recommendation-card alert-${rec.priority === 'high' ? 'high' : rec.priority === 'low' ? 'low' : 'normal'}">
+                <div class="d-flex">
+                    <span class="icon">
+                        ${rec.type === 'water' ? '💧' : rec.type === 'fertilize' ? '🌱' : rec.type === 'shade' ? '⛱️' : rec.type === 'pest' ? '🐛' : '💡'}
+                    </span>
+                    <div>
+                        <h6 class="mb-1">${rec.title} <small class="text-muted">- ${rec.plant}</small></h6>
+                        <p class="mb-0 text-muted small">${rec.message}</p>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadPlantRecommendations(plantId, containerId) {
+    try {
+        const data = await apiRequest(`/api/plants/${plantId}/recommendations`);
+        const container = document.getElementById(containerId);
+        
+        let html = `
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>健康评分: <span class="text-success">${data.health_score}</span>/100</h5>
+                    <div class="progress mt-2">
+                        <div class="progress-bar bg-success" style="width:${data.health_score}%"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        if (data.recommendations && data.recommendations.length > 0) {
+            html += '<h5>建议</h5>';
+            html += data.recommendations.map(rec => `
+                <div class="recommendation-card alert-${rec.priority === 'high' ? 'high' : rec.priority === 'low' ? 'low' : 'normal'}">
+                    <div class="d-flex">
+                        <span class="icon">
+                            ${rec.type === 'water' ? '💧' : rec.type === 'fertilize' ? '🌱' : rec.type === 'shade' ? '⛱️' : rec.type === 'pest' ? '🐛' : '💡'}
+                        </span>
+                        <div>
+                            <h6 class="mb-1">${rec.title}</h6>
+                            <p class="mb-0 text-muted small">${rec.message}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        if (data.microclimate_advice && data.microclimate_advice.length > 0) {
+            html += '<h5 class="mt-4">小气候微调</h5>';
+            html += data.microclimate_advice.map(adv => `
+                <div class="alert alert-info">
+                    <p class="mb-0">${adv.message}</p>
+                </div>
+            `).join('');
+        }
+        
+        container.innerHTML = html;
+        
+    } catch (e) {
+        console.error(e);
+        document.getElementById(containerId).innerHTML = '<p class="text-muted text-center">加载失败</p>';
+    }
+}
+
+async function loadAlerts() {
+    try {
+        const alerts = await apiRequest('/api/alerts?read=false');
+        updateAlertBadgeUI(alerts.length);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function loadAlertsDropdown() {
+    try {
+        const alerts = await apiRequest('/api/alerts?read=false');
+        const dropdown = document.getElementById('alertsDropdown');
+        
+        if (alerts.length === 0) {
+            dropdown.innerHTML = '<li><h6 class="dropdown-header">通知</h6></li><li id="noAlerts"><a class="dropdown-item text-muted">暂无新通知</a></li>';
+            return;
+        }
+        
+        let html = '<li><h6 class="dropdown-header">通知</h6></li>';
+        alerts.slice(0, 5).forEach(alert => {
+            html += `
+                <li><a class="dropdown-item" href="#" onclick="markAlertRead(${alert.id})">
+                    <strong>${alert.title}</strong><br>
+                    <small class="text-muted">${alert.message.substring(0, 50)}...</small>
+                </a></li>
+            `;
+        });
+        dropdown.innerHTML = html;
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function markAlertRead(alertId) {
+    try {
+        await apiRequest(`/api/alerts/${alertId}/read`, { method: 'POST' });
+        await loadAlerts();
+        if (socket) {
+            socket.emit('mark_read', { alert_id: alertId });
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function updateAlertBadgeUI(count) {
+    const badge = document.getElementById('alertBadge');
+    if (count > 0) {
+        badge.textContent = count;
+        badge.style.display = 'flex';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+async function savePlant() {
+    const form = document.getElementById('addPlantForm');
+    const formData = new FormData(form);
+    
+    try {
+        const data = {
+            variety_id: parseInt(formData.get('variety_id')),
+            custom_name: formData.get('custom_name') || null,
+            plant_date: formData.get('plant_date') || null
+        };
+        
+        if (!data.variety_id) {
+            showToast('请选择植物品种', 'error');
+            return;
+        }
+        
+        const result = await apiRequest('/api/plants', {
+            method: 'POST',
+            body: data
+        });
+        
+        if (result.success) {
+            addPlantModal.hide();
+            showToast('植物添加成功', 'success');
+            await loadPlants();
+            await loadStats();
+        }
+    } catch (e) {
+        showToast(e.message || '添加失败', 'error');
+    }
+}
+
+async function openPlantDetail(plantId) {
+    selectedPlantId = plantId;
+    
+    try {
+        const plants = await apiRequest('/api/plants');
+        const plant = plants.find(p => p.id === plantId);
+        
+        if (!plant) return;
+        
+        document.getElementById('plantDetailTitle').textContent = plant.custom_name || plant.variety_name;
+        
+        renderPlantInfo(plant);
+        loadPlantSensorChart(plantId);
+        loadPlantRecommendations(plantId, 'plantRecommendationsContent');
+        loadPlantPhotos(plantId);
+        loadPlantNotes(plantId);
+        
+        plantDetailModal.show();
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderPlantInfo(plant) {
+    const container = document.getElementById('plantInfoContent');
+    container.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>品种:</strong> ${plant.variety_name}</p>
+                <p><strong>自定义名称:</strong> ${plant.custom_name || '-'}</p>
+                <p><strong>种植日期:</strong> ${formatDate(plant.plant_date)}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>生长进度:</strong></p>
+                <div class="progress mb-3">
+                    <div class="progress-bar" style="width:${plant.growth_progress}%"></div>
+                </div>
+                <p><strong>健康状态:</strong> 
+                    <span class="status-badge status-${plant.health_status}">
+                        ${plant.health_status === 'healthy' ? '健康' : plant.health_status === 'stressed' ? '需关注' : '需处理'}
+                    </span>
+                </p>
+                <p><strong>上次浇水:</strong> ${formatDateTime(plant.last_watered)}</p>
+                <p><strong>上次施肥:</strong> ${formatDateTime(plant.last_fertilized)}</p>
+            </div>
+        </div>
+        <div class="mt-3">
+            <button class="btn btn-primary me-2" onclick="waterPlant()">
+                <i class="bi bi-droplet"></i> 记录浇水
+            </button>
+            <button class="btn btn-success me-2" onclick="fertilizePlant()">
+                <i class="bi bi-plant"></i> 记录施肥
+            </button>
+        </div>
+    `;
+}
+
+async function waterPlant() {
+    if (!selectedPlantId) return;
+    try {
+        await apiRequest(`/api/plants/${selectedPlantId}/water`, { method: 'POST' });
+        showToast('浇水记录已更新', 'success');
+        openPlantDetail(selectedPlantId);
+    } catch (e) {
+        showToast(e.message || '操作失败', 'error');
+    }
+}
+
+async function fertilizePlant() {
+    if (!selectedPlantId) return;
+    try {
+        await apiRequest(`/api/plants/${selectedPlantId}/fertilize`, { method: 'POST' });
+        showToast('施肥记录已更新', 'success');
+        openPlantDetail(selectedPlantId);
+    } catch (e) {
+        showToast(e.message || '操作失败', 'error');
+    }
+}
+
+async function loadPlantSensorChart(plantId) {
+    try {
+        const data = await apiRequest(`/api/plants/${plantId}/sensor-data?hours=24`);
+        
+        const chartDom = document.getElementById('plantSensorChart');
+        if (plantSensorChart) plantSensorChart.dispose();
+        plantSensorChart = echarts.init(chartDom);
+        
+        const times = data.map(d => d.timestamp.split(' ')[1].slice(0, 5));
+        const temps = data.map(d => d.ambient_temperature);
+        const moistures = data.map(d => d.soil_moisture);
+        
+        const option = {
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['温度', '土壤湿度'] },
+            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: { type: 'category', data: times },
+            yAxis: { type: 'value' },
+            series: [
+                { name: '温度', type: 'line', smooth: true, data: temps, itemStyle: { color: '#ff9800' } },
+                { name: '土壤湿度', type: 'line', smooth: true, data: moistures, itemStyle: { color: '#2196f3' } }
+            ]
+        };
+        
+        plantSensorChart.setOption(option);
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function handlePhotoUpload(e) {
+    if (!selectedPlantId) return;
+    
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append('photo', file);
+    
+    try {
+        const response = await fetch(`/api/plants/${selectedPlantId}/photos`, {
+            method: 'POST',
+            body: formData,
+            credentials: 'include'
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            showToast('照片上传成功', 'success');
+            loadPlantPhotos(selectedPlantId);
+        } else {
+            showToast(data.message || '上传失败', 'error');
+        }
+    } catch (e) {
+        showToast('上传失败', 'error');
+    }
+    
+    document.getElementById('photoInput').value = '';
+}
+
+async function loadPlantPhotos(plantId) {
+    try {
+        const photos = await apiRequest(`/api/plants/${plantId}/photos`);
+        const container = document.getElementById('plantPhotos');
+        
+        if (photos.length === 0) {
+            container.innerHTML = '<p class="text-muted text-center">暂无照片</p>';
+            return;
+        }
+        
+        container.innerHTML = photos.map(photo => `
+            <div class="col-md-4 mb-3">
+                <img src="${photo.image_path}" class="plant-photo" alt="${photo.caption || '植物照片'}">
+                <p class="text-muted small mt-1 mb-0">${formatDateTime(photo.taken_at)}</p>
+            </div>
+        `).join('');
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+async function addNote() {
+    if (!selectedPlantId) return;
+    
+    const content = document.getElementById('newNoteContent').value.trim();
+    if (!content) {
+        showToast('请输入笔记内容', 'error');
+        return;
+    }
+    
+    try {
+        await apiRequest(`/api/plants/${selectedPlantId}/notes`, {
+            method: 'POST',
+            body: { content }
+        });
+        
+        document.getElementById('newNoteContent').value = '';
+        showToast('笔记添加成功', 'success');
+        loadPlantNotes(selectedPlantId);
+        
+    } catch (e) {
+        showToast(e.message || '添加失败', 'error');
+    }
+}
+
+async function loadPlantNotes(plantId) {
+    try {
+        const notes = await apiRequest(`/api/plants/${plantId}/notes`);
+        const container = document.getElementById('plantNotes');
+        
+        if (notes.length === 0) {
+            container.innerHTML = '<p class="text-muted text-center">暂无笔记</p>';
+            return;
+        }
+        
+        container.innerHTML = notes.map(note => `
+            <div class="note-item">
+                <p class="mb-1">${note.content}</p>
+                <small class="text-muted">${formatDateTime(note.created_at)}</small>
+            </div>
+        `).join('');
+        
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function showPage(page) {
+    document.querySelectorAll('.sidebar .nav-link[data-page]').forEach(link => {
+        link.classList.remove('active');
+        if (link.dataset.page === page) {
+            link.classList.add('active');
+        }
+    });
+    
+    document.querySelectorAll('.page-content').forEach(p => {
+        p.style.display = 'none';
+    });
+    
+    const targetPage = document.getElementById(`page-${page}`);
+    if (targetPage) {
+        targetPage.style.display = 'block';
+    }
+    
+    const titles = {
+        'overview': '总览',
+        'plants': '我的植物',
+        'recommendations': '智能建议',
+        'weather': '天气预报'
+    };
+    document.getElementById('pageTitle').textContent = titles[page] || '总览';
+}
+
+async function refreshData() {
+    await Promise.all([
+        loadStats(),
+        loadPlants(),
+        loadWeather(),
+        loadRecommendations(),
+        loadAlerts()
+    ]);
+    showToast('数据已刷新', 'success');
+}
+
+const addPlantModal = new bootstrap.Modal(document.getElementById('addPlantModal'));
+const plantDetailModal = new bootstrap.Modal(document.getElementById('plantDetailModal'));
+
+window.addEventListener('resize', function() {
+    if (sensorChart) sensorChart.resize();
+    if (weatherChart) weatherChart.resize();
+    if (forecastChart) forecastChart.resize();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,661 @@
+{% extends "base.html" %}
+
+{% block title %}邻里共享 - 智能种植伴侣{% endblock %}
+
+{% block body %}
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fs-4" href="/dashboard">
+            <i class="bi bi-flower3"></i>
+            智能种植伴侣
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/dashboard">仪表板</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/community">邻里共享</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person"></i>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="/auth/logout">退出登录</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-people"></i> 邻里共享</h2>
+        <button class="btn btn-primary" id="newPostBtn">
+            <i class="bi bi-plus"></i> 发布分享
+        </button>
+    </div>
+    
+    <ul class="nav nav-tabs mb-4" id="communityTabs">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#tab-map">地图视图</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-list">列表视图</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-my">我的发布</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-exchanges">交换记录</a>
+        </li>
+    </ul>
+    
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tab-map">
+            <div class="card">
+                <div class="card-body">
+                    <div id="communityMap" class="map-container"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-pane fade" id="tab-list">
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <select class="form-select" id="filterType">
+                        <option value="">全部类型</option>
+                        <option value="share">分享</option>
+                        <option value="exchange">交换</option>
+                        <option value="seedling">种苗</option>
+                        <option value="harvest">收成</option>
+                    </select>
+                </div>
+            </div>
+            <div id="postsList">
+                <p class="text-muted text-center py-5">加载中...</p>
+            </div>
+        </div>
+        
+        <div class="tab-pane fade" id="tab-my">
+            <div id="myPosts">
+                <p class="text-muted text-center py-5">暂无发布</p>
+            </div>
+        </div>
+        
+        <div class="tab-pane fade" id="tab-exchanges">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>收到的请求</h5>
+                    <div id="incomingExchanges">
+                        <p class="text-muted text-center py-3">暂无请求</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h5>发出的请求</h5>
+                    <div id="outgoingExchanges">
+                        <p class="text-muted text-center py-3">暂无请求</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="newPostModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">发布新分享</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newPostForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">标题 *</label>
+                            <input type="text" class="form-control" id="postTitle" name="title" required placeholder="例如：分享多余的番茄苗">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">物品类型</label>
+                            <select class="form-select" id="postItemType" name="item_type">
+                                <option value="">请选择</option>
+                                <option value="seedling">种苗</option>
+                                <option value="seed">种子</option>
+                                <option value="harvest">收成</option>
+                                <option value="tool">工具</option>
+                                <option value="other">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">发布类型</label>
+                            <select class="form-select" id="postType" name="post_type">
+                                <option value="share">免费分享</option>
+                                <option value="exchange">交换</option>
+                                <option value="request">求购/求助</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">数量</label>
+                            <input type="number" class="form-control" id="postQuantity" name="quantity" placeholder="可选">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述 *</label>
+                        <textarea class="form-control" id="postContent" name="content" rows="4" required placeholder="详细描述您要分享的物品..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">位置（可选，默认使用您的位置）</label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <input type="text" class="form-control" id="postLat" name="location_lat" placeholder="纬度">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="text" class="form-control" id="postLng" name="location_lng" placeholder="经度">
+                            </div>
+                        </div>
+                        <small class="text-muted">点击地图选择位置，或手动输入坐标</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">添加图片</label>
+                        <div class="photo-upload-area" id="postPhotoUpload">
+                            <i class="bi bi-cloud-upload fs-1 text-muted"></i>
+                            <p class="text-muted mt-2">点击或拖拽图片到此处</p>
+                            <input type="file" id="postPhotoInput" accept="image/*" style="display:none;">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="savePostBtn">发布</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="postDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="postDetailTitle">分享详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="postDetailContent">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentUser = null;
+let map = null;
+let markers = {};
+let currentPostPhoto = null;
+
+document.addEventListener('DOMContentLoaded', async function() {
+    currentUser = await apiRequest('/auth/profile');
+    await initMap();
+    await loadPosts();
+    await loadExchanges();
+    setupEventListeners();
+});
+
+async function initMap() {
+    map = L.map('communityMap').setView([currentUser.location_lat, currentUser.location_lng], 13);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    
+    const userMarker = L.marker([currentUser.location_lat, currentUser.location_lng], {
+        icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: '<div style="background:#2e7d32;border-radius:50%;width:20px;height:20px;border:3px solid #fff;"></div>',
+            iconSize: [20, 20]
+        })
+    }).addTo(map).bindPopup('<strong>我的位置</strong>');
+    
+    map.on('click', function(e) {
+        document.getElementById('postLat').value = e.latlng.lat.toFixed(6);
+        document.getElementById('postLng').value = e.latlng.lng.toFixed(6);
+    });
+}
+
+async function loadPosts() {
+    try {
+        const posts = await apiRequest('/community/posts');
+        renderPostsList(posts);
+        renderMapMarkers(posts);
+        renderMyPosts(posts);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderPostsList(posts) {
+    const container = document.getElementById('postsList');
+    
+    if (posts.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center py-5">暂无分享</p>';
+        return;
+    }
+    
+    container.innerHTML = posts.map(post => `
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex">
+                    ${post.photo ? `<img src="${post.photo}" class="me-3" style="width:100px;height:100px;object-fit:cover;border-radius:8px;">` : ''}
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between">
+                            <h5 class="card-title mb-1">${post.title}</h5>
+                            <span class="badge ${post.post_type === 'share' ? 'bg-success' : post.post_type === 'exchange' ? 'bg-warning' : 'bg-info'}">
+                                ${post.post_type === 'share' ? '分享' : post.post_type === 'exchange' ? '交换' : '求助'}
+                            </span>
+                        </div>
+                        <p class="text-muted small mb-2">
+                            <i class="bi bi-person"></i> ${post.author_name} &nbsp;|&nbsp;
+                            ${post.item_type ? `<i class="bi bi-tag"></i> ${getItemTypeName(post.item_type)} &nbsp;|&nbsp;` : ''}
+                            ${post.quantity ? `<i class="bi bi-box"></i> ${post.quantity}` : ''}
+                        </p>
+                        <p class="card-text text-muted">${post.content.substring(0, 150)}${post.content.length > 150 ? '...' : ''}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">${formatDateTime(post.created_at)}</small>
+                            <button class="btn btn-sm btn-primary" onclick="openPostDetail(${post.id})">
+                                查看详情
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderMapMarkers(posts) {
+    Object.values(markers).forEach(marker => map.removeLayer(marker));
+    markers = {};
+    
+    posts.forEach(post => {
+        if (!post.location_lat || !post.location_lng) return;
+        
+        const color = post.post_type === 'share' ? '#2e7d32' : post.post_type === 'exchange' ? '#ff9800' : '#2196f3';
+        
+        const marker = L.marker([post.location_lat, post.location_lng], {
+            icon: L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background:${color};border-radius:50%;width:30px;height:30px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;">
+                    ${post.post_type === 'share' ? '🎁' : post.post_type === 'exchange' ? '🔄' : '🙏'}
+                </div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            })
+        }).addTo(map);
+        
+        marker.bindPopup(`
+            <div class="marker-popup">
+                <h6>${post.title}</h6>
+                <p class="small text-muted mb-1">${post.author_name}</p>
+                <p class="small mb-2">${post.content.substring(0, 80)}...</p>
+                <button class="btn btn-sm btn-primary" onclick="openPostDetail(${post.id})">查看详情</button>
+            </div>
+        `);
+        
+        markers[post.id] = marker;
+    });
+}
+
+function renderMyPosts(posts) {
+    const myPosts = posts.filter(p => p.user_id === currentUser.id);
+    const container = document.getElementById('myPosts');
+    
+    if (myPosts.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center py-5">暂无发布，点击右上角按钮创建</p>';
+        return;
+    }
+    
+    container.innerHTML = myPosts.map(post => `
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="card-title mb-1">${post.title}</h5>
+                        <span class="badge ${post.is_active ? 'bg-success' : 'bg-secondary'}">
+                            ${post.is_active ? '进行中' : '已结束'}
+                        </span>
+                        <p class="text-muted small mt-2">
+                            ${formatDateTime(post.created_at)} &nbsp;|&nbsp;
+                            ${post.post_type === 'share' ? '分享' : post.post_type === 'exchange' ? '交换' : '求助'}
+                        </p>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary me-2" onclick="openPostDetail(${post.id})">
+                            查看
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deletePost(${post.id})">
+                            删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function loadExchanges() {
+    try {
+        const data = await apiRequest('/community/my-exchanges');
+        renderExchanges(data.incoming, 'incomingExchanges', true);
+        renderExchanges(data.outgoing, 'outgoingExchanges', false);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderExchanges(exchanges, containerId, isIncoming) {
+    const container = document.getElementById(containerId);
+    
+    if (exchanges.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center py-3">暂无请求</p>';
+        return;
+    }
+    
+    container.innerHTML = exchanges.map(ex => `
+        <div class="card mb-2">
+            <div class="card-body">
+                <h6 class="card-title mb-1">${ex.post_title}</h6>
+                <p class="text-muted small mb-1">
+                    ${isIncoming ? `请求者: ${ex.requester_name}` : ''}
+                    ${ex.message ? `<br><small>${ex.message}</small>` : ''}
+                </p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge ${getExchangeStatusBadge(ex.status)}">
+                        ${getExchangeStatusName(ex.status)}
+                    </span>
+                    ${isIncoming && ex.status === 'pending' ? `
+                        <div>
+                            <button class="btn btn-sm btn-success me-1" onclick="handleExchange(${ex.id}, 'accepted')">
+                                接受
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="handleExchange(${ex.id}, 'rejected')">
+                                拒绝
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function setupEventListeners() {
+    document.getElementById('newPostBtn').addEventListener('click', () => {
+        document.getElementById('postLat').value = currentUser.location_lat;
+        document.getElementById('postLng').value = currentUser.location_lng;
+        newPostModal.show();
+    });
+    
+    document.getElementById('savePostBtn').addEventListener('click', savePost);
+    
+    document.getElementById('postPhotoUpload').addEventListener('click', () => {
+        document.getElementById('postPhotoInput').click();
+    });
+    
+    document.getElementById('postPhotoInput').addEventListener('change', function(e) {
+        if (e.target.files.length) {
+            currentPostPhoto = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('postPhotoUpload').innerHTML = `
+                    <img src="${e.target.result}" style="max-width:200px;max-height:150px;object-fit:cover;border-radius:8px;">
+                    <p class="text-muted small mt-2">已选择图片</p>
+                `;
+            };
+            reader.readAsDataURL(currentPostPhoto);
+        }
+    });
+    
+    document.getElementById('filterType').addEventListener('change', filterPosts);
+}
+
+async function savePost() {
+    const title = document.getElementById('postTitle').value.trim();
+    const content = document.getElementById('postContent').value.trim();
+    
+    if (!title || !content) {
+        showToast('请填写标题和描述', 'error');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('content', content);
+    formData.append('post_type', document.getElementById('postType').value);
+    
+    const itemType = document.getElementById('postItemType').value;
+    if (itemType) formData.append('item_type', itemType);
+    
+    const quantity = document.getElementById('postQuantity').value;
+    if (quantity) formData.append('quantity', quantity);
+    
+    const lat = document.getElementById('postLat').value;
+    const lng = document.getElementById('postLng').value;
+    if (lat) formData.append('location_lat', lat);
+    if (lng) formData.append('location_lng', lng);
+    
+    if (currentPostPhoto) {
+        formData.append('photo', currentPostPhoto);
+    }
+    
+    try {
+        const response = await fetch('/community/posts', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include'
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+            newPostModal.hide();
+            showToast('发布成功', 'success');
+            await loadPosts();
+            resetPostForm();
+        } else {
+            showToast(data.message || '发布失败', 'error');
+        }
+    } catch (e) {
+        showToast('网络错误', 'error');
+    }
+}
+
+function resetPostForm() {
+    document.getElementById('newPostForm').reset();
+    currentPostPhoto = null;
+    document.getElementById('postPhotoUpload').innerHTML = `
+        <i class="bi bi-cloud-upload fs-1 text-muted"></i>
+        <p class="text-muted mt-2">点击或拖拽图片到此处</p>
+        <input type="file" id="postPhotoInput" accept="image/*" style="display:none;">
+    `;
+}
+
+async function openPostDetail(postId) {
+    try {
+        const post = await apiRequest(`/community/posts/${postId}`);
+        
+        const container = document.getElementById('postDetailContent');
+        
+        let html = `
+            <div class="row mb-4">
+                ${post.photos && post.photos.length ? `
+                    <div class="col-md-4">
+                        <img src="${post.photos[0]}" class="img-fluid rounded" alt="${post.title}">
+                    </div>
+                ` : ''}
+                <div class="${post.photos && post.photos.length ? 'col-md-8' : 'col-12'}">
+                    <h4>${post.title}</h4>
+                    <p class="text-muted">
+                        <i class="bi bi-person"></i> ${post.author_name} &nbsp;|&nbsp;
+                        <span class="badge ${post.post_type === 'share' ? 'bg-success' : post.post_type === 'exchange' ? 'bg-warning' : 'bg-info'}">
+                            ${post.post_type === 'share' ? '分享' : post.post_type === 'exchange' ? '交换' : '求助'}
+                        </span>
+                        ${post.item_type ? `&nbsp;|&nbsp;<i class="bi bi-tag"></i> ${getItemTypeName(post.item_type)}` : ''}
+                        ${post.quantity ? `&nbsp;|&nbsp;<i class="bi bi-box"></i> 数量: ${post.quantity}` : ''}
+                    </p>
+                    <p class="text-muted small">发布于 ${formatDateTime(post.created_at)}</p>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <h5>描述</h5>
+                <p>${post.content}</p>
+            </div>
+        `;
+        
+        if (post.user_id !== currentUser.id && post.is_active) {
+            html += `
+                <div class="border rounded p-3 bg-light">
+                    <h5>申请交换/领取</h5>
+                    <div class="mb-3">
+                        <textarea class="form-control" id="exchangeMessage" rows="2" placeholder="留言（可选）"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="requestExchange(${post.id})">
+                        提交申请
+                    </button>
+                </div>
+            `;
+        }
+        
+        if (post.is_owner && post.exchanges && post.exchanges.length) {
+            html += `
+                <div class="mt-4">
+                    <h5>收到的请求</h5>
+                    ${post.exchanges.map(ex => `
+                        <div class="card mb-2">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>${ex.requester_name}</strong>
+                                        ${ex.message ? `<br><small class="text-muted">${ex.message}</small>` : ''}
+                                    </div>
+                                    <div>
+                                        ${ex.status === 'pending' ? `
+                                            <button class="btn btn-sm btn-success me-1" onclick="handleExchange(${ex.id}, 'accepted')">接受</button>
+                                            <button class="btn btn-sm btn-danger" onclick="handleExchange(${ex.id}, 'rejected')">拒绝</button>
+                                        ` : `<span class="badge ${getExchangeStatusBadge(ex.status)}">${getExchangeStatusName(ex.status)}</span>`}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+        
+        container.innerHTML = html;
+        document.getElementById('postDetailTitle').textContent = post.title;
+        postDetailModal.show();
+        
+    } catch (e) {
+        showToast('加载失败', 'error');
+    }
+}
+
+async function requestExchange(postId) {
+    const message = document.getElementById('exchangeMessage')?.value || '';
+    
+    try {
+        await apiRequest(`/community/posts/${postId}/exchange`, {
+            method: 'POST',
+            body: { message }
+        });
+        
+        showToast('申请已提交', 'success');
+        postDetailModal.hide();
+        await loadExchanges();
+    } catch (e) {
+        showToast(e.message || '申请失败', 'error');
+    }
+}
+
+async function handleExchange(exchangeId, status) {
+    try {
+        await apiRequest(`/community/exchanges/${exchangeId}`, {
+            method: 'PUT',
+            body: { status }
+        });
+        
+        showToast(`已${status === 'accepted' ? '接受' : '拒绝'}申请`, 'success');
+        await loadExchanges();
+    } catch (e) {
+        showToast(e.message || '操作失败', 'error');
+    }
+}
+
+async function deletePost(postId) {
+    if (!confirm('确定要删除此发布吗？')) return;
+    
+    try {
+        await apiRequest(`/community/posts/${postId}`, { method: 'DELETE' });
+        showToast('已删除', 'success');
+        await loadPosts();
+    } catch (e) {
+        showToast(e.message || '删除失败', 'error');
+    }
+}
+
+async function filterPosts() {
+    const type = document.getElementById('filterType').value;
+    let url = '/community/posts';
+    if (type) {
+        url += `?type=${encodeURIComponent(type)}`;
+    }
+    
+    try {
+        const posts = await apiRequest(url);
+        renderPostsList(posts);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function getItemTypeName(type) {
+    const types = {
+        'seedling': '种苗',
+        'seed': '种子',
+        'harvest': '收成',
+        'tool': '工具',
+        'other': '其他'
+    };
+    return types[type] || type;
+}
+
+function getExchangeStatusName(status) {
+    const statuses = {
+        'pending': '待处理',
+        'accepted': '已接受',
+        'rejected': '已拒绝',
+        'completed': '已完成'
+    };
+    return statuses[status] || status;
+}
+
+function getExchangeStatusBadge(status) {
+    const badges = {
+        'pending': 'bg-warning',
+        'accepted': 'bg-success',
+        'rejected': 'bg-danger',
+        'completed': 'bg-secondary'
+    };
+    return badges[status] || 'bg-secondary';
+}
+
+const newPostModal = new bootstrap.Modal(document.getElementById('newPostModal'));
+const postDetailModal = new bootstrap.Modal(document.getElementById('postDetailModal'));
+</script>
+{% endblock %}
