@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}智能种植伴侣 - 您的家庭菜园管家{% endblock %}
+
+{% block body %}
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fs-4" href="/">
+            <i class="bi bi-flower3 fs-3"></i>
+            智能种植伴侣
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="#features">功能介绍</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#about">关于我们</a>
+                </li>
+                <li class="nav-item">
+                    <a class="btn btn-outline-primary ms-2" href="/auth/login">登录</a>
+                </li>
+                <li class="nav-item">
+                    <a class="btn btn-primary ms-2" href="/auth/register">免费注册</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <h1 class="display-4 fw-bold mb-4 text-success">
+                    让种植更简单，<br>让生活更美好
+                </h1>
+                <p class="lead text-muted mb-4">
+                    智能种植伴侣结合植物生长模型与本地小气候，为您的家庭菜园提供精准的浇水、施肥、遮阴建议，让每一株植物都茁壮成长。
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="/auth/register" class="btn btn-primary btn-lg">
+                        <i class="bi bi-plant"></i> 开始种植
+                    </a>
+                    <a href="#features" class="btn btn-outline-secondary btn-lg">
+                        了解更多
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <div class="p-5">
+                    <i class="bi bi-flower3 text-success" style="font-size: 200px;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="features" class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">
+            <span class="text-success">核心功能</span>
+        </h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 p-4">
+                    <div class="plant-icon mb-3" style="background: linear-gradient(135deg, #2e7d32, #5aae61);">
+                        <i class="bi bi-thermometer-half"></i>
+                    </div>
+                    <h4>智能环境监测</h4>
+                    <p class="text-muted">
+                        集成天气API与土壤传感器模拟数据，实时监测温度、湿度、土壤水分等关键指标。
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-4">
+                    <div class="plant-icon mb-3" style="background: linear-gradient(135deg, #ff9800, #ffb74d);">
+                        <i class="bi bi-lightbulb"></i>
+                    </div>
+                    <h4>智能建议系统</h4>
+                    <p class="text-muted">
+                        基于植物生长模型，动态生成浇水、施肥、遮阴建议，助您成为种植专家。
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-4">
+                    <div class="plant-icon mb-3" style="background: linear-gradient(135deg, #2196f3, #64b5f6);">
+                        <i class="bi bi-bar-chart"></i>
+                    </div>
+                    <h4>数据可视化</h4>
+                    <p class="text-muted">
+                        使用ECharts展示一周环境预测与植物生长进度，让数据一目了然。
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-4">
+                    <div class="plant-icon mb-3" style="background: linear-gradient(135deg, #9c27b0, #ba68c8);">
+                        <i class="bi bi-camera"></i>
+                    </div>
+                    <h4>成长记录</h4>
+                    <p class="text-muted">
+                        支持手动记录植物照片与成长笔记，记录每一刻的美好变化。
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-4">
+                    <div class="plant-icon mb-3" style="background: linear-gradient(135deg, #f44336, #ef5350);">
+                        <i class="bi bi-bell"></i>
+                    </div>
+                    <h4>实时警报</h4>
+                    <p class="text-muted">
+                        WebSocket实时推送霜冻、虫害高发等警报，Celery定时任务模拟自动灌溉提醒。
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-4">
+                    <div class="plant-icon mb-3" style="background: linear-gradient(135deg, #009688, #4db6ac);">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <h4>邻里共享</h4>
+                    <p class="text-muted">
+                        基于Leaflet的地图交互页面，与邻居共享多余种苗或收成，共建和谐社区。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="about" class="py-5 bg-light">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto text-center">
+                <h2 class="mb-4">关于智能种植伴侣</h2>
+                <p class="lead text-muted mb-4">
+                    我们致力于让每个家庭都能享受种植的乐趣。通过智能技术与传统种植经验的结合，
+                    帮助您更好地照料每一株植物。
+                </p>
+                <div class="row g-4 mt-5">
+                    <div class="col-md-3">
+                        <div class="h3 text-success mb-0">8+</div>
+                        <p class="text-muted">植物品种</p>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="h3 text-success mb-0">24/7</div>
+                        <p class="text-muted">实时监测</p>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="h3 text-success mb-0">AI</div>
+                        <p class="text-muted">智能建议</p>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="h3 text-success mb-0">社区</div>
+                        <p class="text-muted">邻里共享</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="py-4 bg-dark text-white">
+    <div class="container text-center">
+        <p class="mb-0">
+            <i class="bi bi-flower3"></i>
+            智能种植伴侣 &copy; 2024 - 让种植更简单
+        </p>
+    </div>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    try {
+        const data = await apiRequest('/auth/check');
+        if (data.is_authenticated) {
+            window.location.href = '/dashboard';
+        }
+    } catch (e) {
+    }
+});
+</script>
+{% endblock %}
