@@ -1,10 +1,10 @@
 from celery import Celery
 from celery.schedules import crontab
 from flask import current_app
-from app import create_app, db
-from app.models import Plant, Alert, User
+from app import create_app, db, socketio
+from app.models import Plant, Alert, User, SensorData
 from app.services.weather_service import sensor_simulator, weather_service
-from app.services.growth_model import recommendation_engine
+from app.services.growth_model import recommendation_engine, growth_model
 from datetime import datetime, timedelta
 import os
 
@@ -38,9 +38,9 @@ def make_celery(app=None):
                 'task': 'app.tasks.check_weather_alerts',
                 'schedule': crontab(hour='*/3'),
             },
-            'generate-daily-recommendations': {
-                'task': 'app.tasks.generate_daily_recommendations',
-                'schedule': crontab(hour=7, minute=30),
+            'generate-recommendations-every-6-hours': {
+                'task': 'app.tasks.generate_recommendations_and_alerts',
+                'schedule': crontab(hour='*/6'),
             }
         }
     )
@@ -205,3 +205,111 @@ def generate_daily_recommendations():
 @celery.task(name='app.tasks.test_task')
 def test_task():
     return {'status': 'success', 'time': datetime.utcnow().isoformat()}
+
+@celery.task(name='app.tasks.generate_recommendations_and_alerts')
+def generate_recommendations_and_alerts():
+    try:
+        plants = Plant.query.all()
+        total_alerts_created = 0
+        total_low_health_alerts = 0
+        
+        for plant in plants:
+            user_id = plant.user_id
+            
+            lat = plant.location_lat or plant.owner.location_lat
+            lng = plant.location_lng or plant.owner.location_lng
+            
+            weather_forecast = weather_service.get_forecast(lat, lng, 3)
+            
+            sensor_data_list = SensorData.query.filter_by(plant_id=plant.id).order_by(
+                SensorData.timestamp.desc()
+            ).limit(24).all()
+            sensor_data_list = list(reversed(sensor_data_list))
+            
+            recommendations = recommendation_engine.generate_recommendations(plant, sensor_data_list, weather_forecast)
+            
+            for rec in recommendations:
+                alert_type = rec.get('type', 'info')
+                existing_alert = Alert.query.filter_by(
+                    user_id=user_id,
+                    plant_id=plant.id,
+                    alert_type=alert_type,
+                    is_read=False
+                ).first()
+                
+                if not existing_alert:
+                    alert = Alert(
+                        user_id=user_id,
+                        plant_id=plant.id,
+                        alert_type=alert_type,
+                        severity='warning' if rec.get('priority') == 'high' else 'info',
+                        title=rec.get('title'),
+                        message=rec.get('message')
+                    )
+                    db.session.add(alert)
+                    db.session.flush()
+                    
+                    socketio.emit('new_alert', {
+                        'user_id': user_id,
+                        'alert': {
+                            'id': alert.id,
+                            'type': alert.alert_type,
+                            'severity': alert.severity,
+                            'title': alert.title,
+                            'message': alert.message,
+                            'created_at': alert.created_at.strftime('%Y-%m-%d %H:%M:%S')
+                        }
+                    }, namespace='/alerts', room=f'user_{user_id}')
+                    
+                    total_alerts_created += 1
+            
+            latest_sensor = sensor_data_list[-1] if sensor_data_list else None
+            health_score = growth_model.calculate_health_score(plant, latest_sensor)
+            
+            if health_score < 60:
+                existing_health_alert = Alert.query.filter_by(
+                    user_id=user_id,
+                    plant_id=plant.id,
+                    alert_type='health',
+                    is_read=False
+                ).first()
+                
+                if not existing_health_alert:
+                    health_alert = Alert(
+                        user_id=user_id,
+                        plant_id=plant.id,
+                        alert_type='health',
+                        severity='danger',
+                        title='植物健康警告',
+                        message=f'{plant.custom_name or plant.variety.name}的健康评分仅为{health_score}分（低于60分预警线）。建议立即检查植物状态，查看传感器数据和环境条件，及时采取措施。'
+                    )
+                    db.session.add(health_alert)
+                    db.session.flush()
+                    
+                    socketio.emit('new_alert', {
+                        'user_id': user_id,
+                        'alert': {
+                            'id': health_alert.id,
+                            'type': 'health',
+                            'severity': 'danger',
+                            'title': health_alert.title,
+                            'message': health_alert.message,
+                            'created_at': health_alert.created_at.strftime('%Y-%m-%d %H:%M:%S')
+                        }
+                    }, namespace='/alerts', room=f'user_{user_id}')
+                    
+                    total_low_health_alerts += 1
+        
+        db.session.commit()
+        
+        return {
+            'status': 'success',
+            'recommendation_alerts_created': total_alerts_created,
+            'low_health_alerts_created': total_low_health_alerts,
+            'timestamp': datetime.utcnow().isoformat()
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Task error: {str(e)}")
+        return {'status': 'error', 'message': str(e)}

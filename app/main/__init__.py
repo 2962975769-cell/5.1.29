@@ -45,3 +45,8 @@ def recent_plants():
             'plant_date': p.plant_date.strftime('%Y-%m-%d') if p.plant_date else None
         })
     return jsonify(result)
+
+@main.route('/test-api')
+@login_required
+def test_api():
+    return render_template('test_api.html')
